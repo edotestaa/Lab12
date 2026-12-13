@@ -1,3 +1,5 @@
+from random import weibullvariate
+
 import flet as ft
 from UI.view import View
 from model.model import Model
@@ -59,5 +61,29 @@ class Controller:
         self._view.page.update()
 
     """Implementare la parte di ricerca del cammino minimo"""
-    # TODO
+    def Cammino_minimo(self, e):
+        if self._model.G is None:
+            self._view.alert.show_alert("Devi creare il grafo!")
+            return
+        valore_soglia = self._view.txt_soglia.value
+        if not valore_soglia :
+            self._view.alert.show_alert("Devi inserire una soglia!")
+            return
+        else:
+            try:
+                valore_soglia = float(self._view.txt_soglia.value)
+            except ValueError:
+                self._view.alert.show_alert("Devi inserire una soglia valida!")
+                return
 
+        percorso = self._model.get_cammino_minimo(valore_soglia)
+        if len(percorso)==0:
+            self._view.alert.show_alert("Non esiste una percorso che rispetta le condizioni!")
+            return
+        self._view.lista_visualizzazione_3.controls.clear()
+        for i in range (len(percorso)-1):
+            u = percorso[i]
+            v = percorso[i+1]
+            peso = self._model.G[u][v]["weight"]
+            self._view.lista_visualizzazione_3.controls.append(ft.Text(f"{u}, {v} --- peso: {peso:.2f}"))
+        self._view.update()

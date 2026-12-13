@@ -13,10 +13,11 @@ class Model:
         Il peso del grafo è dato dal prodotto "distanza * fattore_strada"
         """
         self.G.clear()
-        rotte = DAO.read_rotta_per_anno(anno)
-        for m1,m2,peso in rotte:
-            self.G.add_edge(m1,m2,weight=peso)
-        return self.G
+
+        collegamenti = DAO.read_all_rotte_per_anno(anno)
+        self.G.add_weighted_edges_from(collegamenti)
+
+
 
     def get_edges_weight_min_max(self):
         """
@@ -24,10 +25,12 @@ class Model:
         :return: il peso minimo degli archi nel grafo
         :return: il peso massimo degli archi nel grafo
         """
-        lista_peso = []
-        for u,v,peso in self.G.edges(data=True):
-            lista_peso.append(peso["weight"])
-        return min(lista_peso), max(lista_peso)
+        lista_peso= []
+        for u,v,peso in self.G.edges(data="weight"):
+            lista_peso.append(peso)
+        return min(lista_peso),max(lista_peso)
+
+
 
     def count_edges_by_threshold(self, soglia):
         """
@@ -38,15 +41,42 @@ class Model:
         """
         minore = 0
         maggiore = 0
-        for u,v,peso in self.G.edges(data=True):
-            if peso["weight"] < soglia:
+        for u,v,peso in self.G.edges(data="weight"):
+            if peso<soglia:
                 minore +=1
-            elif peso["weight"] > soglia:
+            elif peso>soglia:
                 maggiore +=1
-        return minore, maggiore
+        return minore,maggiore
+
+
+
+
+
+
 
 
 
 
     """Implementare la parte di ricerca del cammino minimo"""
-    # TODO
+    def get_cammino_minimo(self, soglia: float):
+        archi = []
+        for u,v,peso in self.G.edges(data="weight"):
+            if peso>soglia:
+                archi.append((u,v))
+
+        G_filtrato = self.G.edge_subgraph(archi)
+
+        percorso_migliore = []
+        peso_minimo = None
+
+        for partenza in G_filtrato:
+            for arrivo in G_filtrato:
+                if partenza != arrivo and nx.has_path(G_filtrato, partenza, arrivo):
+                    percorso = nx.shortest_path(G_filtrato, source=partenza, target=arrivo, weight="weight")
+                    if len(percorso) >= 3:
+                        peso_totale = nx.path_weight(G_filtrato, percorso, weight="weight")
+                        if peso_minimo is None or peso_totale < peso_minimo:
+                            peso_minimo = peso_totale
+                            percorso_migliore = percorso
+
+        return percorso_migliore
